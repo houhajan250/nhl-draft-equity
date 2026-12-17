@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHL draft equity podle týmů</title>
+<meta name="description" content="Který tým NHL dostal v historii draftu nejvíc vysokých picků a který nejmíň. Equity skóre na draftový rok pro všech 32 franšíz, 1963–2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4f7,#0c1820);--panel:light-dark(#fff,#132430);--ink:light-dark(#0c1820,#e8f0f4);--muted:light-dark(#53636d,#93a6b2);--line:light-dark(#d4e0e6,#243a48);--acc:#e8364f;--bar:light-dark(#1f6f8b,#5fb3d0);--soft:light-dark(#dcebf2,#1a3140)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Oswald,Impact,sans-serif;font-weight:600;letter-spacing:.01em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:40px 0 18px}
+header h1{font-size:clamp(34px,5.5vw,52px);line-height:1.05;margin:0 0 12px}
+header p{max-width:68ch;color:var(--muted);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:18px 0 6px;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<div class="wrap">
+<header>
+  <h1>Kdo měl na draftu štěstí a kdo smůlu</h1>
+  <p>Equity skóre ukazuje, jak vysoko průměrně vybírala každá franšíza v 1. kole draftu NHL. Čím víc vysokých picků, tím víc bodů na jeden draftový rok. Přepni období a podívej se, jak se pořadí mění.</p>
+</header>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+</div>
+
+<style>
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0 22px}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.fig .k{font-size:13px;color:var(--muted)}
+.fig .t{font-family:Oswald,sans-serif;font-size:26px;line-height:1.15;margin:4px 0}
+.fig .v{font-size:15px}
+.fig.top{border-top:4px solid var(--bar)}
+.fig.bot{border-top:4px solid var(--acc)}
+.era-h{font-size:clamp(24px,3.4vw,32px);margin:8px 0 2px}
+.era-sub{color:var(--muted);margin:0}
+</style>
+<main class="wrap">
+  <h2 class="era-h" id="eraTitle"></h2>
+  <p class="era-sub" id="eraSub"></p>
+  <div class="hero" id="hero"></div>
+
+<style>
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 52px;align-items:center;gap:10px;padding:3px 0;font-size:14px}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .n b{display:inline-block;width:24px;color:var(--muted);font-weight:500}
+.row .tr{background:var(--soft);border-radius:3px;height:16px}
+.row .b{height:100%;background:var(--bar);border-radius:3px}
+.row.first .b{background:var(--acc)}
+.row .val{text-align:right;font-variant-numeric:tabular-nums}
+.row.hl{background:var(--soft);border-radius:6px}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,128px) minmax(0,1fr) 44px;font-size:13px}.row .n b{width:20px}}
+.small{font-size:13px;color:var(--muted);margin:8px 0 0}
+</style>
+  <div class="chart" id="chart" role="img" aria-label="Pruhový graf equity na draftový rok podle týmů"></div>
+  <p class="small">Equity na draftový rok. Červeně tým na prvním místě. Najetím nebo klepnutím na řádek tabulky se tým zvýrazní i v grafu.</p>
+
+<style>
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:22px 0;padding:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-weight:600;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+th button{all:unset;cursor:pointer}
+th button:focus-visible{outline:2px solid var(--acc)}
+th[aria-sort] button::after{content:" ▾"}
+th[aria-sort=ascending] button::after{content:" ▴"}
+tbody tr:hover,tbody tr.hl{background:var(--soft)}
+tbody tr:last-child td{border-bottom:0}
+input#q{font:16px Inter,sans-serif;width:100%;max-width:320px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);margin:6px 10px 6px}
+</style>
+  <div class="tbl">
+    <input id="q" type="search" placeholder="Najít tým…" aria-label="Najít tým">
+    <div class="scroll">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h2{font-size:22px;margin:0 0 8px}
+.card p,.card li{font-size:15px;margin:0 0 10px}
+.card ul{padding-left:18px;margin:0}
+.curve{display:flex;align-items:flex-end;gap:3px;height:70px;margin:8px 0 4px}
+.curve span{flex:1;background:var(--bar);border-radius:2px 2px 0 0}
+.curve-l{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+code{font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+footer{color:var(--muted);font-size:13px;padding:6px 0 40px;max-width:80ch}
+</style>
+  <div class="cards">
+    <section class="card">
+      <h2>Jak se equity počítá</h2>
+      <p>Každý pick v 1. kole dostane body podle křivky <code>100 × e^(−0,15 × (pick − 1))</code>. Jednička má 100 bodů, pětka asi 55, desítka 26, dvacítka 6 a třicítka jen 1,3.</p>
+      <div class="curve" id="curve" aria-hidden="true"></div>
+      <div class="curve-l"><span>pick 1</span><span>pick 32</span></div>
+      <p style="margin-top:10px">Pořadí je podle <b>equity na draftový rok</b>, tedy součtu bodů vyděleného počtem draftů, kterých se tým účastnil. Mladší a přestěhované franšízy proto nejsou znevýhodněné. U Vegas, Seattlu a Utahu jde o malý vzorek.</p>
+      <p>Franšízy jsou sloučené podle kontinuity: Quebec → Colorado, Minnesota North Stars → Dallas, Atlanta → Winnipeg, Phoenix/Arizona → Utah. Zaniklé California/Oakland Seals a Cleveland Barons bez nástupce v žebříčku nejsou.</p>
+      <p>Data: 1 592 picků 1. kola z let 1963–2026 (Wikipedie, Hockey-Reference, EliteProspects). Všech 64 jedniček draftu bylo zkontrolováno proti přehledu ESPN.</p>
+    </section>
+    <section class="card">
+      <h2>Loterie a reforma 2016</h2>
+      <p>Draftová loterie běží od roku 1995. Zpočátku se losovalo jen mezi pěti nejhoršími týmy a posun byl nejvýš o čtyři místa. Od sezony 2014–15 se losování účastní všechny týmy mimo play-off a od roku 2016 se zvlášť losují 1. až 3. místo, takže nejhorší tým už nemá jistou aspoň dvojku.</p>
+      <ul>
+        <li><b>2015:</b> Edmonton vyhrál loterii a vzal McDavida, Buffalo s nejhorší bilancí skončilo druhé (Eichel).</li>
+        <li><b>2017:</b> New Jersey vyskočilo na jedničku a vybralo Hischiera.</li>
+        <li><b>2018:</b> Buffalo jedničku s nejhorší bilancí udrželo: Rasmus Dahlin.</li>
+        <li><b>2023:</b> Chicago s 11,5% šancí vyhrálo loterii a vzalo Bedarda.</li>
+        <li><b>2010–2015:</b> Edmonton měl jedničku čtyřikrát za šest let.</li>
+        <li><b>2026:</b> Toronto vybralo Gavina McKennu, teprve třetí jedničku v historii klubu po Clarkovi (1985) a Matthewsovi (2016).</li>
+      </ul>
+    </section>
+  </div>
+  <footer>Equity skóre je autorská metrika postavená na veřejných datech o 1. kole draftu NHL (1963–2026), nejde o oficiální statistiku NHL. Data k 17. 12. 2026.</footer>
+</main>
+
+<script>
+{
+const D = {"all_time":[{"rank":1,"team":"Columbus Blue Jackets","equity_per_draft_year":46.12,"avg_pick":11.19,"top5":9,"top5_rate_pct":37.5,"top10":17,"top10_rate_pct":70.8,"firsts":1,"appearances":24},{"rank":2,"team":"Montreal Canadiens","equity_per_draft_year":46.02,"avg_pick":12.88,"top5":20,"top5_rate_pct":33.3,"top10":39,"top10_rate_pct":65.0,"firsts":6,"appearances":60},{"rank":3,"team":"Seattle Kraken","equity_per_draft_year":44.38,"avg_pick":8.17,"top5":2,"top5_rate_pct":33.3,"top10":5,"top10_rate_pct":83.3,"firsts":0,"appearances":6},{"rank":4,"team":"New York Islanders","equity_per_draft_year":43.53,"avg_pick":11.85,"top5":20,"top5_rate_pct":41.7,"top10":28,"top10_rate_pct":58.3,"firsts":5,"appearances":48},{"rank":5,"team":"San Jose Sharks","equity_per_draft_year":39.81,"avg_pick":14.28,"top5":9,"top5_rate_pct":30.0,"top10":17,"top10_rate_pct":56.7,"firsts":1,"appearances":30},{"rank":6,"team":"Tampa Bay Lightning","equity_per_draft_year":39.51,"avg_pick":13.68,"top5":8,"top5_rate_pct":34.8,"top10":13,"top10_rate_pct":56.5,"firsts":3,"appearances":23},{"rank":7,"team":"Florida Panthers","equity_per_draft_year":39.33,"avg_pick":12.29,"top5":9,"top5_rate_pct":34.6,"top10":15,"top10_rate_pct":57.7,"firsts":2,"appearances":26},{"rank":8,"team":"Los Angeles Kings","equity_per_draft_year":39.25,"avg_pick":12.91,"top5":12,"top5_rate_pct":32.4,"top10":21,"top10_rate_pct":56.8,"firsts":1,"appearances":37},{"rank":9,"team":"Toronto Maple Leafs","equity_per_draft_year":38.78,"avg_pick":12.75,"top5":12,"top5_rate_pct":25.0,"top10":30,"top10_rate_pct":62.5,"firsts":3,"appearances":48},{"rank":10,"team":"Winnipeg Jets","equity_per_draft_year":38.57,"avg_pick":13.2,"top5":7,"top5_rate_pct":28.0,"top10":15,"top10_rate_pct":60.0,"firsts":2,"appearances":25},{"rank":11,"team":"Vancouver Canucks","equity_per_draft_year":38.19,"avg_pick":11.63,"top5":16,"top5_rate_pct":33.3,"top10":32,"top10_rate_pct":66.7,"firsts":0,"appearances":48},{"rank":12,"team":"New Jersey Devils","equity_per_draft_year":38.07,"avg_pick":13.56,"top5":17,"top5_rate_pct":36.2,"top10":23,"top10_rate_pct":48.9,"firsts":3,"appearances":47},{"rank":13,"team":"Boston Bruins","equity_per_draft_year":37.15,"avg_pick":13.95,"top5":13,"top5_rate_pct":23.6,"top10":29,"top10_rate_pct":52.7,"firsts":3,"appearances":55},{"rank":14,"team":"Detroit Red Wings","equity_per_draft_year":36.82,"avg_pick":13.0,"top5":12,"top5_rate_pct":23.1,"top10":29,"top10_rate_pct":55.8,"firsts":3,"appearances":52},{"rank":15,"team":"Chicago Blackhawks","equity_per_draft_year":36.65,"avg_pick":13.62,"top5":13,"top5_rate_pct":21.7,"top10":33,"top10_rate_pct":55.0,"firsts":2,"appearances":60},{"rank":16,"team":"Pittsburgh Penguins","equity_per_draft_year":35.49,"avg_pick":13.56,"top5":14,"top5_rate_pct":31.8,"top10":21,"top10_rate_pct":47.7,"firsts":3,"appearances":44},{"rank":17,"team":"New York Rangers","equity_per_draft_year":35.22,"avg_pick":13.15,"top5":8,"top5_rate_pct":15.1,"top10":31,"top10_rate_pct":58.5,"firsts":2,"appearances":53},{"rank":18,"team":"Ottawa Senators","equity_per_draft_year":34.55,"avg_pick":15.59,"top5":9,"top5_rate_pct":29.0,"top10":14,"top10_rate_pct":45.2,"firsts":3,"appearances":31},{"rank":19,"team":"Colorado Avalanche","equity_per_draft_year":34.41,"avg_pick":14.49,"top5":11,"top5_rate_pct":29.7,"top10":15,"top10_rate_pct":40.5,"firsts":4,"appearances":37},{"rank":20,"team":"Utah Mammoth","equity_per_draft_year":34.32,"avg_pick":13.88,"top5":10,"top5_rate_pct":23.3,"top10":21,"top10_rate_pct":48.8,"firsts":1,"appearances":43},{"rank":21,"team":"Buffalo Sabres","equity_per_draft_year":34.19,"avg_pick":12.6,"top5":12,"top5_rate_pct":22.2,"top10":23,"top10_rate_pct":42.6,"firsts":4,"appearances":54},{"rank":22,"team":"Anaheim Ducks","equity_per_draft_year":33.74,"avg_pick":15.22,"top5":9,"top5_rate_pct":28.1,"top10":18,"top10_rate_pct":56.2,"firsts":0,"appearances":32},{"rank":23,"team":"Carolina Hurricanes","equity_per_draft_year":32.55,"avg_pick":11.95,"top5":11,"top5_rate_pct":28.2,"top10":17,"top10_rate_pct":43.6,"firsts":0,"appearances":39},{"rank":24,"team":"Dallas Stars","equity_per_draft_year":32.49,"avg_pick":13.7,"top5":11,"top5_rate_pct":23.4,"top10":22,"top10_rate_pct":46.8,"firsts":3,"appearances":47},{"rank":25,"team":"Washington Capitals","equity_per_draft_year":30.5,"avg_pick":15.52,"top5":12,"top5_rate_pct":26.1,"top10":17,"top10_rate_pct":37.0,"firsts":3,"appearances":46},{"rank":26,"team":"Edmonton Oilers","equity_per_draft_year":30.18,"avg_pick":14.21,"top5":7,"top5_rate_pct":15.9,"top10":18,"top10_rate_pct":40.9,"firsts":4,"appearances":44},{"rank":27,"team":"Philadelphia Flyers","equity_per_draft_year":30.09,"avg_pick":14.28,"top5":8,"top5_rate_pct":17.0,"top10":21,"top10_rate_pct":44.7,"firsts":1,"appearances":47},{"rank":28,"team":"Nashville Predators","equity_per_draft_year":26.61,"avg_pick":15.43,"top5":3,"top5_rate_pct":12.5,"top10":9,"top10_rate_pct":37.5,"firsts":0,"appearances":24},{"rank":29,"team":"St. Louis Blues","equity_per_draft_year":25.03,"avg_pick":16.23,"top5":6,"top5_rate_pct":15.8,"top10":14,"top10_rate_pct":36.8,"firsts":1,"appearances":38},{"rank":30,"team":"Calgary Flames","equity_per_draft_year":23.02,"avg_pick":15.41,"top5":3,"top5_rate_pct":6.4,"top10":16,"top10_rate_pct":34.0,"firsts":0,"appearances":47},{"rank":31,"team":"Minnesota Wild","equity_per_draft_year":22.56,"avg_pick":15.04,"top5":2,"top5_rate_pct":8.7,"top10":9,"top10_rate_pct":39.1,"firsts":0,"appearances":23},{"rank":32,"team":"Vegas Golden Knights","equity_per_draft_year":13.86,"avg_pick":21.11,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":14.3,"firsts":0,"appearances":7}],"since_1990":[{"rank":1,"team":"New York Islanders","equity_per_draft_year":48.67,"avg_pick":11.71,"top5":15,"top5_rate_pct":50.0,"top10":22,"top10_rate_pct":73.3,"firsts":3,"appearances":30},{"rank":2,"team":"Columbus Blue Jackets","equity_per_draft_year":46.12,"avg_pick":11.19,"top5":9,"top5_rate_pct":37.5,"top10":17,"top10_rate_pct":70.8,"firsts":1,"appearances":24},{"rank":3,"team":"Seattle Kraken","equity_per_draft_year":44.38,"avg_pick":8.17,"top5":2,"top5_rate_pct":33.3,"top10":5,"top10_rate_pct":83.3,"firsts":0,"appearances":6},{"rank":4,"team":"San Jose Sharks","equity_per_draft_year":39.81,"avg_pick":14.28,"top5":9,"top5_rate_pct":30.0,"top10":17,"top10_rate_pct":56.7,"firsts":1,"appearances":30},{"rank":5,"team":"Tampa Bay Lightning","equity_per_draft_year":39.51,"avg_pick":13.68,"top5":8,"top5_rate_pct":34.8,"top10":13,"top10_rate_pct":56.5,"firsts":3,"appearances":23},{"rank":6,"team":"Florida Panthers","equity_per_draft_year":39.33,"avg_pick":12.29,"top5":9,"top5_rate_pct":34.6,"top10":15,"top10_rate_pct":57.7,"firsts":2,"appearances":26},{"rank":7,"team":"Winnipeg Jets","equity_per_draft_year":38.57,"avg_pick":13.2,"top5":7,"top5_rate_pct":28.0,"top10":15,"top10_rate_pct":60.0,"firsts":2,"appearances":25},{"rank":8,"team":"Edmonton Oilers","equity_per_draft_year":36.02,"avg_pick":13.37,"top5":7,"top5_rate_pct":21.2,"top10":16,"top10_rate_pct":48.5,"firsts":4,"appearances":33},{"rank":9,"team":"Ottawa Senators","equity_per_draft_year":34.55,"avg_pick":15.59,"top5":9,"top5_rate_pct":29.0,"top10":14,"top10_rate_pct":45.2,"firsts":3,"appearances":31},{"rank":10,"team":"Anaheim Ducks","equity_per_draft_year":33.74,"avg_pick":15.22,"top5":9,"top5_rate_pct":28.1,"top10":18,"top10_rate_pct":56.2,"firsts":0,"appearances":32},{"rank":11,"team":"Colorado Avalanche","equity_per_draft_year":33.04,"avg_pick":15.44,"top5":8,"top5_rate_pct":28.6,"top10":11,"top10_rate_pct":39.3,"firsts":3,"appearances":28},{"rank":12,"team":"Utah Mammoth","equity_per_draft_year":32.47,"avg_pick":14.76,"top5":7,"top5_rate_pct":21.2,"top10":15,"top10_rate_pct":45.5,"firsts":0,"appearances":33},{"rank":13,"team":"Carolina Hurricanes","equity_per_draft_year":32.19,"avg_pick":12.34,"top5":8,"top5_rate_pct":28.6,"top10":12,"top10_rate_pct":42.9,"firsts":0,"appearances":28},{"rank":14,"team":"Buffalo Sabres","equity_per_draft_year":31.97,"avg_pick":13.53,"top5":6,"top5_rate_pct":17.1,"top10":14,"top10_rate_pct":40.0,"firsts":2,"appearances":35},{"rank":15,"team":"Los Angeles Kings","equity_per_draft_year":31.58,"avg_pick":15.15,"top5":7,"top5_rate_pct":26.9,"top10":10,"top10_rate_pct":38.5,"firsts":0,"appearances":26},{"rank":16,"team":"Chicago Blackhawks","equity_per_draft_year":31.14,"avg_pick":16.33,"top5":7,"top5_rate_pct":21.2,"top10":13,"top10_rate_pct":39.4,"firsts":2,"appearances":33},{"rank":17,"team":"Vancouver Canucks","equity_per_draft_year":29.54,"avg_pick":14.36,"top5":7,"top5_rate_pct":22.6,"top10":15,"top10_rate_pct":48.4,"firsts":0,"appearances":31},{"rank":18,"team":"Philadelphia Flyers","equity_per_draft_year":27.09,"avg_pick":15.65,"top5":5,"top5_rate_pct":16.7,"top10":11,"top10_rate_pct":36.7,"firsts":0,"appearances":30},{"rank":19,"team":"Nashville Predators","equity_per_draft_year":26.61,"avg_pick":15.43,"top5":3,"top5_rate_pct":12.5,"top10":9,"top10_rate_pct":37.5,"firsts":0,"appearances":24},{"rank":20,"team":"New York Rangers","equity_per_draft_year":26.59,"avg_pick":15.26,"top5":4,"top5_rate_pct":14.3,"top10":12,"top10_rate_pct":42.9,"firsts":1,"appearances":28},{"rank":21,"team":"New Jersey Devils","equity_per_draft_year":25.81,"avg_pick":16.89,"top5":6,"top5_rate_pct":19.4,"top10":10,"top10_rate_pct":32.3,"firsts":2,"appearances":31},{"rank":22,"team":"Toronto Maple Leafs","equity_per_draft_year":25.62,"avg_pick":15.69,"top5":5,"top5_rate_pct":19.2,"top10":10,"top10_rate_pct":38.5,"firsts":2,"appearances":26},{"rank":23,"team":"Pittsburgh Penguins","equity_per_draft_year":23.69,"avg_pick":16.94,"top5":6,"top5_rate_pct":21.4,"top10":7,"top10_rate_pct":25.0,"firsts":2,"appearances":28},{"rank":24,"team":"Montreal Canadiens","equity_per_draft_year":22.88,"avg_pick":15.97,"top5":6,"top5_rate_pct":17.6,"top10":10,"top10_rate_pct":29.4,"firsts":1,"appearances":34},{"rank":25,"team":"Washington Capitals","equity_per_draft_year":22.69,"avg_pick":17.4,"top5":4,"top5_rate_pct":12.5,"top10":9,"top10_rate_pct":28.1,"firsts":1,"appearances":32},{"rank":26,"team":"Minnesota Wild","equity_per_draft_year":22.56,"avg_pick":15.04,"top5":2,"top5_rate_pct":8.7,"top10":9,"top10_rate_pct":39.1,"firsts":0,"appearances":23},{"rank":27,"team":"Boston Bruins","equity_per_draft_year":22.16,"avg_pick":16.97,"top5":3,"top5_rate_pct":10.3,"top10":10,"top10_rate_pct":34.5,"firsts":1,"appearances":29},{"rank":28,"team":"Calgary Flames","equity_per_draft_year":20.18,"avg_pick":16.76,"top5":1,"top5_rate_pct":3.0,"top10":11,"top10_rate_pct":33.3,"firsts":0,"appearances":33},{"rank":29,"team":"Detroit Red Wings","equity_per_draft_year":19.35,"avg_pick":17.27,"top5":2,"top5_rate_pct":7.4,"top10":9,"top10_rate_pct":33.3,"firsts":0,"appearances":27},{"rank":30,"team":"Dallas Stars","equity_per_draft_year":16.62,"avg_pick":18.07,"top5":2,"top5_rate_pct":7.1,"top10":7,"top10_rate_pct":25.0,"firsts":0,"appearances":28},{"rank":31,"team":"St. Louis Blues","equity_per_draft_year":15.97,"avg_pick":19.69,"top5":2,"top5_rate_pct":8.3,"top10":3,"top10_rate_pct":12.5,"firsts":1,"appearances":24},{"rank":32,"team":"Vegas Golden Knights","equity_per_draft_year":13.86,"avg_pick":21.11,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":14.3,"firsts":0,"appearances":7}],"since_2000":[{"rank":1,"team":"Columbus Blue Jackets","equity_per_draft_year":46.12,"avg_pick":11.19,"top5":9,"top5_rate_pct":37.5,"top10":17,"top10_rate_pct":70.8,"firsts":1,"appearances":24},{"rank":2,"team":"Seattle Kraken","equity_per_draft_year":44.38,"avg_pick":8.17,"top5":2,"top5_rate_pct":33.3,"top10":5,"top10_rate_pct":83.3,"firsts":0,"appearances":6},{"rank":3,"team":"New York Islanders","equity_per_draft_year":41.7,"avg_pick":13.25,"top5":8,"top5_rate_pct":40.0,"top10":10,"top10_rate_pct":50.0,"firsts":3,"appearances":20},{"rank":4,"team":"Florida Panthers","equity_per_draft_year":40.55,"avg_pick":12.52,"top5":7,"top5_rate_pct":35.0,"top10":12,"top10_rate_pct":60.0,"firsts":1,"appearances":20},{"rank":5,"team":"Chicago Blackhawks","equity_per_draft_year":37.65,"avg_pick":16.23,"top5":7,"top5_rate_pct":29.2,"top10":12,"top10_rate_pct":50.0,"firsts":2,"appearances":24},{"rank":6,"team":"Buffalo Sabres","equity_per_draft_year":37.42,"avg_pick":13.09,"top5":6,"top5_rate_pct":23.1,"top10":13,"top10_rate_pct":50.0,"firsts":2,"appearances":26},{"rank":7,"team":"Winnipeg Jets","equity_per_draft_year":36.01,"avg_pick":13.62,"top5":6,"top5_rate_pct":25.0,"top10":14,"top10_rate_pct":58.3,"firsts":1,"appearances":24},{"rank":8,"team":"Edmonton Oilers","equity_per_draft_year":35.97,"avg_pick":14.15,"top5":6,"top5_rate_pct":26.1,"top10":11,"top10_rate_pct":47.8,"firsts":4,"appearances":23},{"rank":9,"team":"Utah Mammoth","equity_per_draft_year":35.57,"avg_pick":14.81,"top5":6,"top5_rate_pct":24.0,"top10":13,"top10_rate_pct":52.0,"firsts":0,"appearances":25},{"rank":10,"team":"Carolina Hurricanes","equity_per_draft_year":33.37,"avg_pick":12.8,"top5":6,"top5_rate_pct":31.6,"top10":8,"top10_rate_pct":42.1,"firsts":0,"appearances":19},{"rank":11,"team":"Pittsburgh Penguins","equity_per_draft_year":31.01,"avg_pick":15.71,"top5":5,"top5_rate_pct":27.8,"top10":6,"top10_rate_pct":33.3,"firsts":2,"appearances":18},{"rank":12,"team":"San Jose Sharks","equity_per_draft_year":30.98,"avg_pick":16.5,"top5":4,"top5_rate_pct":19.0,"top10":10,"top10_rate_pct":47.6,"firsts":1,"appearances":21},{"rank":13,"team":"Tampa Bay Lightning","equity_per_draft_year":30.85,"avg_pick":16.72,"top5":4,"top5_rate_pct":25.0,"top10":7,"top10_rate_pct":43.8,"firsts":1,"appearances":16},{"rank":14,"team":"Colorado Avalanche","equity_per_draft_year":30.35,"avg_pick":15.38,"top5":5,"top5_rate_pct":27.8,"top10":7,"top10_rate_pct":38.9,"firsts":1,"appearances":18},{"rank":15,"team":"New Jersey Devils","equity_per_draft_year":29.89,"avg_pick":16.08,"top5":5,"top5_rate_pct":23.8,"top10":8,"top10_rate_pct":38.1,"firsts":2,"appearances":21},{"rank":16,"team":"Anaheim Ducks","equity_per_draft_year":29.74,"avg_pick":16.63,"top5":5,"top5_rate_pct":19.2,"top10":13,"top10_rate_pct":50.0,"firsts":0,"appearances":26},{"rank":17,"team":"New York Rangers","equity_per_draft_year":27.88,"avg_pick":15.5,"top5":3,"top5_rate_pct":15.8,"top10":8,"top10_rate_pct":42.1,"firsts":1,"appearances":19},{"rank":18,"team":"Toronto Maple Leafs","equity_per_draft_year":27.57,"avg_pick":15.9,"top5":5,"top5_rate_pct":26.3,"top10":7,"top10_rate_pct":36.8,"firsts":2,"appearances":19},{"rank":19,"team":"Los Angeles Kings","equity_per_draft_year":27.35,"avg_pick":16.44,"top5":5,"top5_rate_pct":23.8,"top10":6,"top10_rate_pct":28.6,"firsts":0,"appearances":21},{"rank":20,"team":"Philadelphia Flyers","equity_per_draft_year":27.12,"avg_pick":16.07,"top5":4,"top5_rate_pct":17.4,"top10":8,"top10_rate_pct":34.8,"firsts":0,"appearances":23},{"rank":21,"team":"Montreal Canadiens","equity_per_draft_year":26.22,"avg_pick":16.07,"top5":6,"top5_rate_pct":24.0,"top10":9,"top10_rate_pct":36.0,"firsts":1,"appearances":25},{"rank":22,"team":"Ottawa Senators","equity_per_draft_year":25.1,"avg_pick":17.65,"top5":4,"top5_rate_pct":17.4,"top10":9,"top10_rate_pct":39.1,"firsts":0,"appearances":23},{"rank":23,"team":"Nashville Predators","equity_per_draft_year":22.97,"avg_pick":16.25,"top5":2,"top5_rate_pct":9.1,"top10":7,"top10_rate_pct":31.8,"firsts":0,"appearances":22},{"rank":24,"team":"Minnesota Wild","equity_per_draft_year":22.56,"avg_pick":15.04,"top5":2,"top5_rate_pct":8.7,"top10":9,"top10_rate_pct":39.1,"firsts":0,"appearances":23},{"rank":25,"team":"Vancouver Canucks","equity_per_draft_year":22.05,"avg_pick":16.2,"top5":3,"top5_rate_pct":13.6,"top10":9,"top10_rate_pct":40.9,"firsts":0,"appearances":22},{"rank":26,"team":"Detroit Red Wings","equity_per_draft_year":21.2,"avg_pick":16.41,"top5":1,"top5_rate_pct":5.3,"top10":7,"top10_rate_pct":36.8,"firsts":0,"appearances":19},{"rank":27,"team":"Boston Bruins","equity_per_draft_year":20.08,"avg_pick":17.71,"top5":2,"top5_rate_pct":10.0,"top10":6,"top10_rate_pct":30.0,"firsts":0,"appearances":20},{"rank":28,"team":"Washington Capitals","equity_per_draft_year":18.98,"avg_pick":19.19,"top5":3,"top5_rate_pct":13.0,"top10":4,"top10_rate_pct":17.4,"firsts":1,"appearances":23},{"rank":29,"team":"Calgary Flames","equity_per_draft_year":18.95,"avg_pick":18.14,"top5":1,"top5_rate_pct":4.3,"top10":8,"top10_rate_pct":34.8,"firsts":0,"appearances":23},{"rank":30,"team":"St. Louis Blues","equity_per_draft_year":17.0,"avg_pick":19.83,"top5":2,"top5_rate_pct":9.5,"top10":3,"top10_rate_pct":14.3,"firsts":1,"appearances":21},{"rank":31,"team":"Vegas Golden Knights","equity_per_draft_year":13.86,"avg_pick":21.11,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":14.3,"firsts":0,"appearances":7},{"rank":32,"team":"Dallas Stars","equity_per_draft_year":13.32,"avg_pick":19.83,"top5":1,"top5_rate_pct":4.8,"top10":3,"top10_rate_pct":14.3,"firsts":0,"appearances":21}],"lottery_era":[{"rank":1,"team":"New York Islanders","equity_per_draft_year":50.42,"avg_pick":12.03,"top5":13,"top5_rate_pct":52.0,"top10":18,"top10_rate_pct":72.0,"firsts":3,"appearances":25},{"rank":2,"team":"Columbus Blue Jackets","equity_per_draft_year":46.12,"avg_pick":11.19,"top5":9,"top5_rate_pct":37.5,"top10":17,"top10_rate_pct":70.8,"firsts":1,"appearances":24},{"rank":3,"team":"Seattle Kraken","equity_per_draft_year":44.38,"avg_pick":8.17,"top5":2,"top5_rate_pct":33.3,"top10":5,"top10_rate_pct":83.3,"firsts":0,"appearances":6},{"rank":4,"team":"Winnipeg Jets","equity_per_draft_year":38.57,"avg_pick":13.2,"top5":7,"top5_rate_pct":28.0,"top10":15,"top10_rate_pct":60.0,"firsts":2,"appearances":25},{"rank":5,"team":"Florida Panthers","equity_per_draft_year":36.15,"avg_pick":12.93,"top5":7,"top5_rate_pct":29.2,"top10":13,"top10_rate_pct":54.2,"firsts":1,"appearances":24},{"rank":6,"team":"San Jose Sharks","equity_per_draft_year":36.11,"avg_pick":15.4,"top5":7,"top5_rate_pct":26.9,"top10":13,"top10_rate_pct":50.0,"firsts":1,"appearances":26},{"rank":7,"team":"Tampa Bay Lightning","equity_per_draft_year":34.98,"avg_pick":15.0,"top5":6,"top5_rate_pct":30.0,"top10":10,"top10_rate_pct":50.0,"firsts":2,"appearances":20},{"rank":8,"team":"Chicago Blackhawks","equity_per_draft_year":34.86,"avg_pick":16.18,"top5":7,"top5_rate_pct":25.0,"top10":13,"top10_rate_pct":46.4,"firsts":2,"appearances":28},{"rank":9,"team":"Edmonton Oilers","equity_per_draft_year":34.85,"avg_pick":13.73,"top5":6,"top5_rate_pct":21.4,"top10":13,"top10_rate_pct":46.4,"firsts":4,"appearances":28},{"rank":10,"team":"Buffalo Sabres","equity_per_draft_year":34.1,"avg_pick":13.51,"top5":6,"top5_rate_pct":19.4,"top10":14,"top10_rate_pct":45.2,"firsts":2,"appearances":31},{"rank":11,"team":"Utah Mammoth","equity_per_draft_year":34.09,"avg_pick":14.83,"top5":6,"top5_rate_pct":20.7,"top10":14,"top10_rate_pct":48.3,"firsts":0,"appearances":29},{"rank":12,"team":"Anaheim Ducks","equity_per_draft_year":30.99,"avg_pick":15.85,"top5":7,"top5_rate_pct":23.3,"top10":16,"top10_rate_pct":53.3,"firsts":0,"appearances":30},{"rank":13,"team":"Los Angeles Kings","equity_per_draft_year":30.82,"avg_pick":15.68,"top5":7,"top5_rate_pct":29.2,"top10":8,"top10_rate_pct":33.3,"firsts":0,"appearances":24},{"rank":14,"team":"Carolina Hurricanes","equity_per_draft_year":29.9,"avg_pick":13.25,"top5":6,"top5_rate_pct":26.1,"top10":8,"top10_rate_pct":34.8,"firsts":0,"appearances":23},{"rank":15,"team":"New York Rangers","equity_per_draft_year":29.36,"avg_pick":14.93,"top5":4,"top5_rate_pct":17.4,"top10":11,"top10_rate_pct":47.8,"firsts":1,"appearances":23},{"rank":16,"team":"Vancouver Canucks","equity_per_draft_year":29.0,"avg_pick":14.53,"top5":6,"top5_rate_pct":23.1,"top10":13,"top10_rate_pct":50.0,"firsts":0,"appearances":26},{"rank":17,"team":"Ottawa Senators","equity_per_draft_year":28.97,"avg_pick":16.72,"top5":6,"top5_rate_pct":21.4,"top10":11,"top10_rate_pct":39.3,"firsts":2,"appearances":28},{"rank":18,"team":"Nashville Predators","equity_per_draft_year":26.61,"avg_pick":15.43,"top5":3,"top5_rate_pct":12.5,"top10":9,"top10_rate_pct":37.5,"firsts":0,"appearances":24},{"rank":19,"team":"Colorado Avalanche","equity_per_draft_year":25.98,"avg_pick":16.97,"top5":5,"top5_rate_pct":21.7,"top10":7,"top10_rate_pct":30.4,"firsts":1,"appearances":23},{"rank":20,"team":"New Jersey Devils","equity_per_draft_year":25.8,"avg_pick":17.27,"top5":5,"top5_rate_pct":19.2,"top10":9,"top10_rate_pct":34.6,"firsts":2,"appearances":26},{"rank":21,"team":"Toronto Maple Leafs","equity_per_draft_year":25.69,"avg_pick":15.96,"top5":5,"top5_rate_pct":22.7,"top10":8,"top10_rate_pct":36.4,"firsts":2,"appearances":22},{"rank":22,"team":"Boston Bruins","equity_per_draft_year":25.49,"avg_pick":16.43,"top5":3,"top5_rate_pct":12.5,"top10":10,"top10_rate_pct":41.7,"firsts":1,"appearances":24},{"rank":23,"team":"Pittsburgh Penguins","equity_per_draft_year":25.46,"avg_pick":16.73,"top5":5,"top5_rate_pct":21.7,"top10":6,"top10_rate_pct":26.1,"firsts":2,"appearances":23},{"rank":24,"team":"Montreal Canadiens","equity_per_draft_year":25.21,"avg_pick":15.74,"top5":6,"top5_rate_pct":20.7,"top10":10,"top10_rate_pct":34.5,"firsts":1,"appearances":29},{"rank":25,"team":"Philadelphia Flyers","equity_per_draft_year":24.03,"avg_pick":16.58,"top5":4,"top5_rate_pct":14.8,"top10":8,"top10_rate_pct":29.6,"firsts":0,"appearances":27},{"rank":26,"team":"Minnesota Wild","equity_per_draft_year":22.56,"avg_pick":15.04,"top5":2,"top5_rate_pct":8.7,"top10":9,"top10_rate_pct":39.1,"firsts":0,"appearances":23},{"rank":27,"team":"Washington Capitals","equity_per_draft_year":21.96,"avg_pick":18.16,"top5":4,"top5_rate_pct":14.8,"top10":7,"top10_rate_pct":25.9,"firsts":1,"appearances":27},{"rank":28,"team":"Calgary Flames","equity_per_draft_year":20.54,"avg_pick":17.09,"top5":1,"top5_rate_pct":3.6,"top10":10,"top10_rate_pct":35.7,"firsts":0,"appearances":28},{"rank":29,"team":"Detroit Red Wings","equity_per_draft_year":18.65,"avg_pick":17.52,"top5":1,"top5_rate_pct":4.5,"top10":7,"top10_rate_pct":31.8,"firsts":0,"appearances":22},{"rank":30,"team":"St. Louis Blues","equity_per_draft_year":15.97,"avg_pick":19.69,"top5":2,"top5_rate_pct":8.3,"top10":3,"top10_rate_pct":12.5,"firsts":1,"appearances":24},{"rank":31,"team":"Dallas Stars","equity_per_draft_year":14.98,"avg_pick":19.12,"top5":2,"top5_rate_pct":8.3,"top10":4,"top10_rate_pct":16.7,"firsts":0,"appearances":24},{"rank":32,"team":"Vegas Golden Knights","equity_per_draft_year":13.86,"avg_pick":21.11,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":14.3,"firsts":0,"appearances":7}],"since_2016":[{"rank":1,"team":"New Jersey Devils","equity_per_draft_year":53.22,"avg_pick":11.08,"top5":4,"top5_rate_pct":44.4,"top10":6,"top10_rate_pct":66.7,"firsts":2,"appearances":9},{"rank":2,"team":"Chicago Blackhawks","equity_per_draft_year":51.5,"avg_pick":16.76,"top5":4,"top5_rate_pct":44.4,"top10":6,"top10_rate_pct":66.7,"firsts":1,"appearances":9},{"rank":3,"team":"San Jose Sharks","equity_per_draft_year":50.27,"avg_pick":15.07,"top5":4,"top5_rate_pct":44.4,"top10":6,"top10_rate_pct":66.7,"firsts":1,"appearances":9},{"rank":4,"team":"Buffalo Sabres","equity_per_draft_year":48.53,"avg_pick":11.94,"top5":3,"top5_rate_pct":27.3,"top10":9,"top10_rate_pct":81.8,"firsts":2,"appearances":11},{"rank":5,"team":"Utah Mammoth","equity_per_draft_year":44.98,"avg_pick":12.2,"top5":3,"top5_rate_pct":30.0,"top10":7,"top10_rate_pct":70.0,"firsts":0,"appearances":10},{"rank":6,"team":"Columbus Blue Jackets","equity_per_draft_year":44.69,"avg_pick":12.08,"top5":4,"top5_rate_pct":44.4,"top10":5,"top10_rate_pct":55.6,"firsts":0,"appearances":9},{"rank":7,"team":"Seattle Kraken","equity_per_draft_year":44.38,"avg_pick":8.17,"top5":2,"top5_rate_pct":33.3,"top10":5,"top10_rate_pct":83.3,"firsts":0,"appearances":6},{"rank":8,"team":"New York Rangers","equity_per_draft_year":43.12,"avg_pick":15.25,"top5":3,"top5_rate_pct":37.5,"top10":5,"top10_rate_pct":62.5,"firsts":1,"appearances":8},{"rank":9,"team":"Anaheim Ducks","equity_per_draft_year":39.71,"avg_pick":16.5,"top5":3,"top5_rate_pct":30.0,"top10":7,"top10_rate_pct":70.0,"firsts":0,"appearances":10},{"rank":10,"team":"Vancouver Canucks","equity_per_draft_year":37.55,"avg_pick":10.56,"top5":3,"top5_rate_pct":37.5,"top10":5,"top10_rate_pct":62.5,"firsts":0,"appearances":8},{"rank":11,"team":"Montreal Canadiens","equity_per_draft_year":35.03,"avg_pick":15.25,"top5":4,"top5_rate_pct":40.0,"top10":5,"top10_rate_pct":50.0,"firsts":1,"appearances":10},{"rank":12,"team":"Ottawa Senators","equity_per_draft_year":33.51,"avg_pick":17.0,"top5":3,"top5_rate_pct":33.3,"top10":5,"top10_rate_pct":55.6,"firsts":0,"appearances":9},{"rank":13,"team":"Detroit Red Wings","equity_per_draft_year":32.87,"avg_pick":12.93,"top5":1,"top5_rate_pct":9.1,"top10":7,"top10_rate_pct":63.6,"firsts":0,"appearances":11},{"rank":14,"team":"New York Islanders","equity_per_draft_year":32.31,"avg_pick":14.67,"top5":1,"top5_rate_pct":16.7,"top10":1,"top10_rate_pct":16.7,"firsts":1,"appearances":6},{"rank":15,"team":"Toronto Maple Leafs","equity_per_draft_year":32.24,"avg_pick":17.43,"top5":2,"top5_rate_pct":28.6,"top10":2,"top10_rate_pct":28.6,"firsts":2,"appearances":7},{"rank":16,"team":"Philadelphia Flyers","equity_per_draft_year":31.61,"avg_pick":15.21,"top5":2,"top5_rate_pct":20.0,"top10":4,"top10_rate_pct":40.0,"firsts":0,"appearances":10},{"rank":17,"team":"Los Angeles Kings","equity_per_draft_year":27.31,"avg_pick":16.0,"top5":2,"top5_rate_pct":25.0,"top10":3,"top10_rate_pct":37.5,"firsts":0,"appearances":8},{"rank":18,"team":"Colorado Avalanche","equity_per_draft_year":26.02,"avg_pick":17.89,"top5":2,"top5_rate_pct":28.6,"top10":3,"top10_rate_pct":42.9,"firsts":0,"appearances":7},{"rank":19,"team":"Carolina Hurricanes","equity_per_draft_year":24.39,"avg_pick":17.0,"top5":1,"top5_rate_pct":16.7,"top10":1,"top10_rate_pct":16.7,"firsts":0,"appearances":6},{"rank":20,"team":"Winnipeg Jets","equity_per_draft_year":21.85,"avg_pick":17.27,"top5":1,"top5_rate_pct":11.1,"top10":3,"top10_rate_pct":33.3,"firsts":0,"appearances":9},{"rank":21,"team":"Calgary Flames","equity_per_draft_year":19.95,"avg_pick":18.67,"top5":0,"top5_rate_pct":0.0,"top10":3,"top10_rate_pct":33.3,"firsts":0,"appearances":9},{"rank":22,"team":"Edmonton Oilers","equity_per_draft_year":18.67,"avg_pick":18.0,"top5":1,"top5_rate_pct":12.5,"top10":3,"top10_rate_pct":37.5,"firsts":0,"appearances":8},{"rank":23,"team":"Nashville Predators","equity_per_draft_year":16.26,"avg_pick":19.93,"top5":1,"top5_rate_pct":10.0,"top10":2,"top10_rate_pct":20.0,"firsts":0,"appearances":10},{"rank":24,"team":"Dallas Stars","equity_per_draft_year":14.72,"avg_pick":20.56,"top5":1,"top5_rate_pct":12.5,"top10":1,"top10_rate_pct":12.5,"firsts":0,"appearances":8},{"rank":25,"team":"Vegas Golden Knights","equity_per_draft_year":13.86,"avg_pick":21.11,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":14.3,"firsts":0,"appearances":7},{"rank":26,"team":"Florida Panthers","equity_per_draft_year":13.46,"avg_pick":16.17,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":16.7,"firsts":0,"appearances":6},{"rank":27,"team":"Minnesota Wild","equity_per_draft_year":13.37,"avg_pick":18.2,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":12.5,"firsts":0,"appearances":8},{"rank":28,"team":"Boston Bruins","equity_per_draft_year":12.2,"avg_pick":20.57,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":16.7,"firsts":0,"appearances":6},{"rank":29,"team":"Pittsburgh Penguins","equity_per_draft_year":11.65,"avg_pick":19.29,"top5":0,"top5_rate_pct":0.0,"top10":0,"top10_rate_pct":0.0,"firsts":0,"appearances":5},{"rank":30,"team":"St. Louis Blues","equity_per_draft_year":10.74,"avg_pick":21.0,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":10.0,"firsts":0,"appearances":10},{"rank":31,"team":"Washington Capitals","equity_per_draft_year":7.73,"avg_pick":21.78,"top5":0,"top5_rate_pct":0.0,"top10":1,"top10_rate_pct":11.1,"firsts":0,"appearances":9},{"rank":32,"team":"Tampa Bay Lightning","equity_per_draft_year":4.85,"avg_pick":24.75,"top5":0,"top5_rate_pct":0.0,"top10":0,"top10_rate_pct":0.0,"firsts":0,"appearances":4}]};
+const ERAS = [
+  {id:'all_time', tab:'Celá historie', title:'Celá historie draftu (1963–2026)', sub:'Všech 64 ročníků 1. kola.'},
+  {id:'since_1990', tab:'Od 1990', title:'Od roku 1990', sub:'Jen drafty 1990–2026.'},
+  {id:'since_2000', tab:'Od 2000', title:'Od roku 2000', sub:'Jen drafty 2000–2026.'},
+  {id:'lottery_era', tab:'Éra loterie', title:'Éra draftové loterie (od 1995)', sub:'Drafty 1995–2026, od zavedení vážené loterie pro týmy mimo play-off.'},
+  {id:'since_2016', tab:'Po reformě 2016', title:'Po reformě loterie 2016', sub:'Drafty 2016–2026. Nejkratší okno (4–11 draftů na tým), ber to spíš jako momentku než trend.'}
+];
+const COLS = [
+  ['rank','#'],['team','Tým'],['equity_per_draft_year','Equity/rok'],['avg_pick','Ø pick'],
+  ['top5','Top 5'],['top5_rate_pct','Top 5 %'],['top10','Top 10'],['top10_rate_pct','Top 10 %'],
+  ['firsts','Jedničky'],['appearances','Draftů']
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1 = v => typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(1).replace('.', ',') : String(v);
+const f2 = v => v.toFixed(2).replace('.', ',');
+const fmt = (k, v) => k === 'equity_per_draft_year' ? f2(v) : (k.endsWith('_pct') ? v.toFixed(1).replace('.', ',') : (k === 'avg_pick' ? v.toFixed(2).replace('.', ',') : esc(v)));
+const kus = n => n === 1 ? '1 jednička' : (n >= 2 && n <= 4 ? n + ' jedničky' : n + ' jedniček');
+
+let era = 'all_time', sortKey = 'rank', sortAsc = true, hl = null;
+try { const s = localStorage.getItem('nde-era'); if (s && D[s]) era = s; } catch (e) {}
+const h = location.hash.slice(1); if (D[h]) era = h;
+
+const tabs = document.getElementById('tabs');
+tabs.innerHTML = ERAS.map(e => `<button role="tab" id="t-${e.id}" data-id="${e.id}">${e.tab}</button>`).join('');
+tabs.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setEra(b.dataset.id); });
+tabs.addEventListener('keydown', ev => {
+  if (!['ArrowLeft','ArrowRight'].includes(ev.key)) return;
+  const i = ERAS.findIndex(e => e.id === era), j = (i + (ev.key === 'ArrowRight' ? 1 : ERAS.length - 1)) % ERAS.length;
+  setEra(ERAS[j].id); document.getElementById('t-' + ERAS[j].id).focus();
+});
+
+document.getElementById('thead').innerHTML = COLS.map(([k, l]) => `<th data-k="${k}"><button>${l}</button></th>`).join('');
+document.getElementById('thead').addEventListener('click', ev => {
+  const th = ev.target.closest('th'); if (!th) return;
+  const k = th.dataset.k;
+  if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = (k === 'rank' || k === 'team' || k === 'avg_pick'); }
+  renderTable();
+});
+const q = document.getElementById('q');
+q.addEventListener('input', renderTable);
+
+const tbody = document.getElementById('tbody');
+tbody.addEventListener('mouseover', ev => { const tr = ev.target.closest('tr'); if (tr) setHl(tr.dataset.team); });
+tbody.addEventListener('click', ev => { const tr = ev.target.closest('tr'); if (tr) setHl(tr.dataset.team); });
+tbody.addEventListener('mouseleave', () => setHl(null));
+
+const curve = document.getElementById('curve');
+curve.innerHTML = Array.from({length: 32}, (_, i) => `<span style="height:${(100 * Math.exp(-0.15 * i)).toFixed(1)}%"></span>`).join('');
+
+function setEra(id) {
+  era = id;
+  try { localStorage.setItem('nde-era', id); } catch (e) {}
+  history.replaceState(null, '', '#' + id);
+  render();
+}
+function setHl(t) {
+  hl = t;
+  document.querySelectorAll('[data-team]').forEach(el => el.classList.toggle('hl', el.dataset.team === t));
+}
+function render() {
+  const e = ERAS.find(x => x.id === era), rows = D[era];
+  ERAS.forEach(x => document.getElementById('t-' + x.id).setAttribute('aria-selected', x.id === era));
+  document.getElementById('eraTitle').textContent = e.title;
+  document.getElementById('eraSub').textContent = e.sub;
+  const top = rows[0], bot = rows[rows.length - 1];
+  document.getElementById('hero').innerHTML = `
+    <div class="fig top"><div class="k">Nejvíc obdařený</div><div class="t">${esc(top.team)}</div>
+      <div class="v"><b>${f2(top.equity_per_draft_year)}</b> equity za rok · Ø pick ${f2(top.avg_pick)} · ${kus(top.firsts)}</div></div>
+    <div class="fig bot"><div class="k">Nejvíc ostrouhal</div><div class="t">${esc(bot.team)}</div>
+      <div class="v"><b>${f2(bot.equity_per_draft_year)}</b> equity za rok · Ø pick ${f2(bot.avg_pick)} · ${kus(bot.firsts)}</div></div>
+    <div class="fig"><div class="k">Rozdíl mezi prvním a posledním</div><div class="t">${(top.equity_per_draft_year / bot.equity_per_draft_year).toFixed(1).replace('.', ',')}×</div>
+      <div class="v">víc bodů na jeden draft pro ${esc(top.team.split(' ').pop())}</div></div>`;
+  const max = top.equity_per_draft_year;
+  document.getElementById('chart').innerHTML = rows.map(r => `
+    <div class="row${r.rank === 1 ? ' first' : ''}" data-team="${esc(r.team)}" title="${esc(r.team)}: ${f2(r.equity_per_draft_year)} equity/rok, Ø pick ${f2(r.avg_pick)}, ${kus(r.firsts)}">
+      <div class="n"><b>${r.rank}</b>${esc(r.team)}</div>
+      <div class="tr"><div class="b" style="width:${(r.equity_per_draft_year / max * 100).toFixed(1)}%"></div></div>
+      <div class="val">${f1(r.equity_per_draft_year)}</div>
+    </div>`).join('');
+  renderTable();
+}
+function renderTable() {
+  const term = q.value.trim().toLowerCase();
+  let rows = D[era].filter(r => !term || r.team.toLowerCase().includes(term));
+  rows = rows.slice().sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    const c = typeof x === 'string' ? x.localeCompare(y, 'cs') : x - y;
+    return sortAsc ? c : -c;
+  });
+  document.querySelectorAll('#thead th').forEach(th => {
+    if (th.dataset.k === sortKey) th.setAttribute('aria-sort', sortAsc ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+  });
+  tbody.innerHTML = rows.map(r => `<tr data-team="${esc(r.team)}">${COLS.map(([k]) => `<td>${fmt(k, r[k])}</td>`).join('')}</tr>`).join('');
+  if (hl) setHl(hl);
+}
+addEventListener('hashchange', () => { const x = location.hash.slice(1); if (D[x] && x !== era) { era = x; render(); } });
+render();
+}
+</script>
+</body>
+</html>
